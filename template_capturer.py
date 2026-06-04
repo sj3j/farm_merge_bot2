@@ -41,7 +41,24 @@ class TemplateCapturer:
             try:
                 with open(config_path, 'r') as f:
                     config = json.load(f)
-                    return config.get("game_area")
+                    # Handle both flat structure (left, top, width, height) and nested (game_area: {x, y, ...})
+                    if "game_area" in config:
+                        # Nested structure
+                        game_area = config["game_area"]
+                        return {
+                            "x": game_area.get("x", game_area.get("left")),
+                            "y": game_area.get("y", game_area.get("top")),
+                            "width": game_area.get("width"),
+                            "height": game_area.get("height")
+                        }
+                    elif "left" in config and "top" in config:
+                        # Flat structure from calibrator.py
+                        return {
+                            "x": config["left"],
+                            "y": config["top"],
+                            "width": config["width"],
+                            "height": config["height"]
+                        }
             except Exception as e:
                 print(f"⚠️ Could not load config.json: {e}")
         return None
