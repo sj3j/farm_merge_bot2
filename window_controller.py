@@ -41,21 +41,28 @@ class WindowController:
         img = np.array(self.sct.grab(self.region))
         return img[:, :, :3] 
 
-    def drag_to(self, start_x: int, start_y: int, end_x: int, end_y: int, duration: float = 0.3):
+    def drag_to(self, start_x: int, start_y: int, end_x: int, end_y: int, duration: float = 0.5):
         """Executes a hardware drag action. Coordinates are relative to the captured game area."""
         abs_start_x = start_x + self.region["left"]
         abs_start_y = start_y + self.region["top"]
         abs_end_x = end_x + self.region["left"]
         abs_end_y = end_y + self.region["top"]
         
+        # Move to start position
         pydirectinput.moveTo(abs_start_x, abs_start_y)
-        time.sleep(0.05)
+        time.sleep(0.15)  # Pause before pressing
+        
+        # Press mouse down
         pydirectinput.mouseDown()
-        time.sleep(0.1)
+        time.sleep(0.2)  # Pause after pressing to ensure game registers click
+        
+        # Drag to target with smooth duration
         pydirectinput.moveTo(abs_end_x, abs_end_y, duration=duration)
-        time.sleep(0.1)
+        time.sleep(0.15)  # Pause at end before releasing
+        
+        # Release mouse
         pydirectinput.mouseUp()
-        time.sleep(0.1)
+        time.sleep(0.15)  # Final pause
 
     def click_at(self, rel_x: int, rel_y: int):
         """Clicks at a coordinate relative to the captured game area."""
