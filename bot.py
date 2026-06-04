@@ -56,10 +56,14 @@ class FarmMergeBot:
 
     def _execute_action(self, action):
         """Translates logical grid actions into hardware mouse movements."""
+        # Convert grid coordinates to pixel coordinates relative to game area
+        start_x = action.item1.grid_x * self.analyzer.cell_size + self.analyzer.grid_offset_x
+        start_y = action.item1.grid_y * self.analyzer.cell_size + self.analyzer.grid_offset_y
+        
         target_x = action.item2_grid[0] * self.analyzer.cell_size + self.analyzer.grid_offset_x
         target_y = action.item2_grid[1] * self.analyzer.cell_size + self.analyzer.grid_offset_y
         
-        self.controller.drag_to(action.item1.x, action.item1.y, target_x, target_y)
+        self.controller.drag_to(start_x, start_y, target_x, target_y, duration=0.3)
 
     def _tap_generators(self):
         """Clicks on item generators to spawn new crops/animals."""
