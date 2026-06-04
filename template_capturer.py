@@ -3,12 +3,29 @@ import numpy as np
 import os
 import time
 import mss
+import json
+from pathlib import Path
 
 class TemplateCapturer:
     def __init__(self):
         self.sct = mss.mss()
-        # Capture the primary monitor for templates
-        self.monitor = self.sct.monitors[1] 
+        
+        # Load game area configuration from config.json
+        self.game_area = self._load_game_area()
+        
+        # Use the game area for capturing templates (same as screen_analyzer)
+        if self.game_area:
+            self.monitor = {
+                "left": self.game_area["x"],
+                "top": self.game_area["y"],
+                "width": self.game_area["width"],
+                "height": self.game_area["height"]
+            }
+            print(f"🎯 Capturing from Game Area: {self.game_area['width']}x{self.game_area['height']} at ({self.game_area['x']}, {self.game_area['y']})")
+        else:
+            # Fallback to primary monitor if no config
+            self.monitor = self.sct.monitors[1]
+            print("⚠️ No game area config found. Capturing full screen.")
         
         self.roi_start = None
         self.roi_end = None
@@ -16,6 +33,18 @@ class TemplateCapturer:
         
         self.state = "DRAWING" 
         self.current_screen = None
+        
+    def _load_game_area(self) -> dict:
+        """Load game area coordinates from config.json"""
+        config_path = Path("config.json")
+        if config_path.exists():
+            try:
+                with open(config_path, 'r') as f:
+                    config = json.load(f)
+                    return config.get("game_area")
+            except Exception as e:
+                print(f"⚠️ Could not load config.json: {e}")
+        return None
         
     def mouse_callback(self, event, x, y, flags, param):
         if self.state != "DRAWING":

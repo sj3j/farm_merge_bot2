@@ -33,6 +33,12 @@ class FarmMergeBot:
                 items = self.analyzer.detect_items(screen)
                 logging.info(f"👁️ Scanned board: {len(items)} items in {time.time() - start_time:.3f}s")
                 
+                # Safety check: If no items detected after multiple scans, pause and warn
+                if len(items) == 0:
+                    logging.warning("⚠️ No items detected! Ensure the game window is visible and in the calibrated area.")
+                    time.sleep(3.0)
+                    continue
+                
                 # 2. Decision
                 actions = self.strategy.evaluate_board(items)
                 
@@ -58,16 +64,24 @@ class FarmMergeBot:
         """Translates logical grid actions into hardware mouse movements."""
         # Calculate pixel coordinates (center of the grid cell)
         # These are RELATIVE to the captured game area
-        start_x_rel = action.item1.grid_x * self.analyzer.cell_size + self.analyzer.grid_offset_x
-        start_y_rel = action.item1.grid_y * self.analyzer.cell_size + self.analyzer.grid_offset_y
         
+        # Ensure we're dragging from the center of the item's detected position
+        # Use the actual detected center if available
+        start_x_rel = int(action.item1.x)
+        start_y_rel = int(action.item1.y)
+        
+        # Calculate target position based on grid coordinates
         target_x_rel = action.item2_grid[0] * self.analyzer.cell_size + self.analyzer.grid_offset_x
         target_y_rel = action.item2_grid[1] * self.analyzer.cell_size + self.analyzer.grid_offset_y
         
-        # Ensure we're dragging from the center of the item's detected position
-        # Use the actual detected center if available, otherwise use grid center
-        start_x_rel = int(action.item1.x)
-        start_y_rel = int(action.item1.y)
+        # Safety bounds check - ensure coordinates are within the game area
+        max_x = self.controller.region["width"]
+        max_y = self.controller.region["height"]
+        
+        start_x_rel = max(0, min(start_x_rel, max_x - 1))
+        start_y_rel = max(0, min(start_y_rel, max_y - 1))
+        target_x_rel = max(0, min(target_x_rel, max_x - 1))
+        target_y_rel = max(0, min(target_y_rel, max_y - 1))
         
         self.controller.drag_to(start_x_rel, start_y_rel, target_x_rel, target_y_rel, duration=0.5)
 
