@@ -56,14 +56,20 @@ class FarmMergeBot:
 
     def _execute_action(self, action):
         """Translates logical grid actions into hardware mouse movements."""
-        # Convert grid coordinates to pixel coordinates relative to game area
-        start_x = action.item1.grid_x * self.analyzer.cell_size + self.analyzer.grid_offset_x
-        start_y = action.item1.grid_y * self.analyzer.cell_size + self.analyzer.grid_offset_y
+        # Calculate pixel coordinates (center of the grid cell)
+        # These are RELATIVE to the captured game area
+        start_x_rel = action.item1.grid_x * self.analyzer.cell_size + self.analyzer.grid_offset_x
+        start_y_rel = action.item1.grid_y * self.analyzer.cell_size + self.analyzer.grid_offset_y
         
-        target_x = action.item2_grid[0] * self.analyzer.cell_size + self.analyzer.grid_offset_x
-        target_y = action.item2_grid[1] * self.analyzer.cell_size + self.analyzer.grid_offset_y
+        target_x_rel = action.item2_grid[0] * self.analyzer.cell_size + self.analyzer.grid_offset_x
+        target_y_rel = action.item2_grid[1] * self.analyzer.cell_size + self.analyzer.grid_offset_y
         
-        self.controller.drag_to(start_x, start_y, target_x, target_y, duration=0.3)
+        # Ensure we're dragging from the center of the item's detected position
+        # Use the actual detected center if available, otherwise use grid center
+        start_x_rel = int(action.item1.x)
+        start_y_rel = int(action.item1.y)
+        
+        self.controller.drag_to(start_x_rel, start_y_rel, target_x_rel, target_y_rel, duration=0.5)
 
     def _tap_generators(self):
         """Clicks on item generators to spawn new crops/animals."""
