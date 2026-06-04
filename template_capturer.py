@@ -161,7 +161,9 @@ class TemplateCapturer:
         x_min, x_max = sorted([x1, x2])
         y_min, y_max = sorted([y1, y2])
         
-        pad = 40 
+        # These coordinates are already relative to the game area (same as screen_analyzer sees)
+        # Add small padding but keep it tight for template matching
+        pad = 10 
         h, w = self.current_screen.shape[:2]
         crop_x1 = max(0, x_min - pad)
         crop_y1 = max(0, y_min - pad)
@@ -199,6 +201,7 @@ class TemplateCapturer:
         
         cv2.imwrite(save_path, final_img)
         print(f"✅ Saved transparent template to: {save_path}")
+        print(f"   Template size: {final_img.shape[1]}x{final_img.shape[0]} pixels (relative to game area)")
 
 if __name__ == "__main__":
     if not os.path.exists("templates"):
