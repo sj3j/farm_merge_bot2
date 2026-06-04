@@ -152,7 +152,7 @@ class TemplateCapturer:
     def _handle_input(self):
         print("\n" + "="*40)
         print("*(Note: The image window might say 'Not Responding' while you type here. This is normal!)*")
-        name = input("👉 Enter base name (e.g., 'weaht'): ").strip().lower()
+        name = input("👉 Enter base name (e.g., 'wheat'): ").strip().lower()
         tier = input("👉 Enter tier (1, 2, or 3): ").strip()
         print("="*40 + "\n")
         

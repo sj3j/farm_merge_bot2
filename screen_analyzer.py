@@ -29,7 +29,7 @@ class ScreenAnalyzer:
     def _load_templates(self, template_dir: str) -> Dict[str, Tuple[np.ndarray, Tuple[int, int]]]:
         templates = {}
         base_items = {
-            "weaht": 1, "carrot": 2, "sugarcane": 3, "soybean": 4,
+            "wheat": 1, "carrot": 2, "sugarcane": 3, "soybean": 4,
             "chick": 5, "cow": 6, "goat": 7, "pig": 8
         }
         
@@ -148,9 +148,14 @@ class ScreenAnalyzer:
     def _map_to_grid(self, detections: List[dict]) -> List[Item]:
         if not detections: return []
         
-        avg_w = np.mean([d["bbox"][2] - d["bbox"][0] for d in detections])
-        avg_h = np.mean([d["bbox"][3] - d["bbox"][1] for d in detections])
-        self.cell_size = int(max(avg_w, avg_h) * 1.1) 
+        # If there are very few items, calculating average width/height and grid offset
+        # might be inaccurate or fail. Default to 100 if we don't have enough data.
+        if len(detections) >= 3:
+            avg_w = np.mean([d["bbox"][2] - d["bbox"][0] for d in detections])
+            avg_h = np.mean([d["bbox"][3] - d["bbox"][1] for d in detections])
+            self.cell_size = int(max(avg_w, avg_h) * 1.1)
+        else:
+            self.cell_size = 100
         
         centers = [d["center"] for d in detections]
         self.grid_offset_x, self.grid_offset_y = self._find_grid_offset(centers, self.cell_size)
@@ -158,8 +163,10 @@ class ScreenAnalyzer:
         items = []
         for d in detections:
             cx, cy = d["center"]
-            gx = int(round((cx - self.grid_offset_x) / self.cell_size))
-            gy = int(round((cy - self.grid_offset_y) / self.cell_size))
+            # Prevent division by zero if cell_size somehow becomes 0
+            safe_cell_size = max(1, self.cell_size)
+            gx = int(round((cx - self.grid_offset_x) / safe_cell_size))
+            gy = int(round((cy - self.grid_offset_y) / safe_cell_size))
             
             parts = d["name"].split("_")
             base_name = parts[0]
@@ -172,6 +179,13 @@ class ScreenAnalyzer:
         return items
 
     def _find_grid_offset(self, centers: List[Tuple[int, int]], cell_size: int) -> Tuple[int, int]:
+        if not centers or cell_size <= 0:
+            return 0, 0
+
+        # If there's only 1 item, the offset is precisely its location modulo cell_size
+        if len(centers) == 1:
+            return centers[0][0] % cell_size, centers[0][1] % cell_size
+
         x_offsets = [cx % cell_size for cx, cy in centers]
         y_offsets = [cy % cell_size for cx, cy in centers]
         

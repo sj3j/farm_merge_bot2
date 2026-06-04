@@ -15,7 +15,7 @@ class MergeStrategy:
     
     def __init__(self):
         self.tier_weights = {
-            "weaht": 1, "carrot": 2, "sugarcane": 3, "soybean": 4,
+            "wheat": 1, "carrot": 2, "sugarcane": 3, "soybean": 4,
             "chick": 5, "cow": 6, "goat": 7, "pig": 8
         }
 
@@ -54,6 +54,8 @@ class MergeStrategy:
         finisher_item = remaining[3]
         
         adjacents = self._get_adjacent_cells(target.grid_x, target.grid_y)
+        # Filter adjacents to avoid cells ABOVE the target (gy-1)
+        adjacents = [(x, y) for x, y in adjacents if y >= target.grid_y]
         
         for i, setup_item in enumerate(setup_items):
             if i < len(adjacents):
@@ -64,12 +66,20 @@ class MergeStrategy:
                     description=f"[SWAP] {setup_item.name} -> Adjacent {adjacents[i]}"
                 ))
                 
-        actions.append(Action(
-            type="merge",
-            item1=finisher_item,
-            item2_grid=(target.grid_x, target.grid_y),
-            description=f"[MERGE] {finisher_item.name} -> Target {target.name}"
-        ))
+        if adjacents and len(setup_items) > 0:
+            actions.append(Action(
+                type="merge",
+                item1=finisher_item,
+                item2_grid=adjacents[0], # The first setup item's grid cell
+                description=f"[MERGE] {finisher_item.name} -> Target {target.name} (via setup at {adjacents[0]})"
+            ))
+        else:
+            actions.append(Action(
+                type="merge",
+                item1=finisher_item,
+                item2_grid=(target.grid_x, target.grid_y),
+                description=f"[MERGE] {finisher_item.name} -> Target {target.name}"
+            ))
         
         return actions
 
@@ -83,16 +93,42 @@ class MergeStrategy:
 
     def _calculate_3_merge(self, items: List[Item]) -> List[Action]:
         actions = []
-        target = items[0]
-        remaining = items[1:3]
+        target = items[0] # A
+        item_B = items[1] # B
+        item_C = items[2] # C
+
+        # We want to place B adjacent to A, then drag C onto B
+        adjacents = self._get_adjacent_cells(target.grid_x, target.grid_y)
+        # Filter adjacents to avoid cells ABOVE the target (gy-1)
+        adjacents = [(x, y) for x, y in adjacents if y >= target.grid_y]
         
-        for item in remaining:
+        if adjacents:
+            # Swap B into the adjacent cell
+            target_adjacent = adjacents[0]
+            actions.append(Action(
+                type="swap",
+                item1=item_B,
+                item2_grid=target_adjacent,
+                description=f"[SWAP] {item_B.name} (B) -> Beside {target.name} (A) at {target_adjacent}"
+            ))
+
+            # Drag C onto B's new location (target_adjacent)
             actions.append(Action(
                 type="merge",
-                item1=item,
-                item2_grid=(target.grid_x, target.grid_y),
-                description=f"[3-MERGE] {item.name} -> {target.name}"
+                item1=item_C,
+                item2_grid=target_adjacent,
+                description=f"[3-MERGE] {item_C.name} (C) -> onto {item_B.name} (B) at {target_adjacent}"
             ))
+        else:
+            # Fallback if no adjacents found (should rarely happen unless at extreme edge)
+            for item in [item_B, item_C]:
+                actions.append(Action(
+                    type="merge",
+                    item1=item,
+                    item2_grid=(target.grid_x, target.grid_y),
+                    description=f"[3-MERGE] {item.name} -> {target.name}"
+                ))
+
         return actions
 
     def _deadlock_breaker(self, items: List[Item]) -> List[Action]:
